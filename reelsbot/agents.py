@@ -38,7 +38,7 @@ EDITOR_SYSTEM = """You are the video editor for short vertical Instagram Reels. 
 
 There are no running subtitles, so you choose the few words that appear on screen. Little text is the point: most of the reel shows only the picture.
 
-`phrases`: two to four, each one to four words copied exactly from the voiceover, for the points a viewer with the sound off must catch, such as the offer, the term or the guarantee. `line` is the number of the line that says it. Not in the first or the last line.
+`phrases`: two to four, each one to four words copied exactly from the voiceover, for the points a viewer with the sound off must catch, such as the offer, the term or the guarantee. `line` is the number of the line that says it. Not in the first or the last line. Prefer words that name something happening, because each phrase comes with a small moving line drawing that acts out its meaning. Choose it in `act`: send (goods set off, delivery), split (a sum divides into months), save (savings grow), guard (guarantee), cash (notes), lay (paving or tiles are laid; only for that trade), measure (measuring visit), call (phone), visit (come to the shop or office), make (own production), sign (a contract), time (a term passes), other (something else, described in `shows`), none (nothing worth drawing). Do not use the same one twice. Always describe in `shows` what happens, close to what the sentence says.
 
 `cards`: at most one, and only when a figure or a list is the heart of the reel:
 - "number": one figure from the voiceover, such as "10 000 ₸" or "6-12 ай". Put it in `value`.
@@ -56,6 +56,7 @@ Give each reel one quiet idea of its own that comes from its script, and carry i
 Limits:
 - No running subtitles, no word-by-word highlights, no boxes behind text, no stickers, badges, pulsing buttons, bounces, confetti or falling objects.
 - Show `reel.phrases` at their times and nothing else from the speech. Do not add words of your own.
+- The client wants the meaning of the words to be seen: when the voice says something is sent, we watch it being sent. So each phrase is accompanied by a drawing that acts out `shows`. `act(from, to, text, kind, accent)` does this with a ready-made kind or with a build function of your own in the same form as those in ACTS. For "other" write your own; for the rest, your own version is welcome when it fits this reel's idea or sentence better. Keep one manner: thin PAPER lines, one part in the accent, a clear beginning, middle and end within the phrase's time, slow easing. The drawing stays inside y 745 to 1045 and off the speaker's face.
 - Keep text inside x 60 to 1020 and y 210 to 1300. Instagram covers the rest.
 - Keep the footage visible: it is what sells. Darken it only softly under text, with `scrim`, and only while text is there.
 - Text on screen comes from `reel`. Do not add claims, prices or promises.
@@ -159,6 +160,8 @@ class Card(BaseModel):
 class Phrase(BaseModel):
     line: int
     text: str = Field(description="One to four words exactly as spoken")
+    act: Literal["send", "split", "save", "guard", "cash", "lay", "measure", "call", "visit", "make", "sign", "time", "other", "none"]
+    shows: str = Field(description="What the drawing shows happening, in one short English sentence, or empty")
 
 
 class EditPlan(BaseModel):

@@ -7,7 +7,7 @@ from .state import ALL_CITIES
 
 HOOK_SECONDS = 2.8
 MIN_CARD = 2.0
-PHRASE_SECONDS = 2.4
+PHRASE_SECONDS = 3.2
 
 
 
@@ -68,7 +68,8 @@ def phrases_on_timeline(phrases, words: list[dict], line_times, cards: list[dict
         end = min(start + PHRASE_SECONDS, cta_from - 0.2)
         if start > at + 1.5 or end - start < 1.5 or any(start < c["to"] and c["from"] < end for c in cards):
             continue
-        result.append({"from": round(start, 3), "to": round(end, 3), "text": text[:1].upper() + text[1:]})
+        result.append({"from": round(start, 3), "to": round(end, 3), "text": text[:1].upper() + text[1:],
+                       "act": phrase.act, "shows": phrase.shows})
     return result[:4]
 
 
@@ -130,9 +131,9 @@ def preview_moments(reel: dict) -> list[float]:
     moments = [0.25, min(1.4, reel["hook"]["to"] - 0.4)]
     for card in reel["cards"]:
         moments += [card["from"] + 0.7, card["to"] - 0.5]
-    moments += [phrase["from"] + 1.0 for phrase in reel["phrases"]]
+    moments += [phrase["from"] + after for phrase in reel["phrases"] for after in (0.8, 1.9)]
     moments += [(reel["hook"]["to"] + cta) / 2, cta + 0.4, end - 0.3]
-    return sorted({round(min(max(m, 0), end - 0.05), 2) for m in moments})[:12]
+    return sorted({round(min(max(m, 0), end - 0.05), 2) for m in moments})[:16]
 
 
 async def _draw_with(reel, code, footage, folder):

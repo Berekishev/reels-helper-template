@@ -148,7 +148,7 @@ async def reference(client, claude, source, output, config: dict, state: dict, w
     except (media.Unusable, RuntimeError, anthropic.APIError) as error:
         print(f"Reference {entry['id']} could not be used: {error}")
         entry["broken"] = isinstance(error, media.Unusable)
-        await client.send_message(output, REFERENCE_FAILED)
+        await telegram_io.say(client, output, REFERENCE_FAILED)
         return None
     print(f"Following reference {entry['id']}: {notes.mood}")
     return {"id": entry["id"], "sheets": sheets, "notes": notes}
@@ -294,7 +294,7 @@ async def make(daily: bool = True) -> None:
             traceback.print_exception(error)
             failed = error
             store.save(STATE_PATH, state)
-            await client.send_message(output, NOTICES.get(type(error), notice))
+            await telegram_io.say(client, output, NOTICES.get(type(error), notice))
 
     try:
         claude = anthropic.Anthropic(api_key=secret("ANTHROPIC_API_KEY"))

@@ -196,7 +196,7 @@ def test_phrases_are_spoken_words_at_their_own_time():
     words = [{"text": w, "start": i * 1.0, "end": i + 0.8} for i, w in enumerate(" ".join(lines).split())]
     times = [(0, 2), (2, 5), (5, 9), (9, 10)]
     show = lambda phrases, cards=(): design.phrases_on_timeline(
-        [agents.Phrase(line=n, text=t) for n, t in phrases], words, times, list(cards), 1.5, 9, " ".join(lines))
+        [agents.Phrase(line=n, text=t, act="none", shows="") for n, t in phrases], words, times, list(cards), 1.5, 9, " ".join(lines))
     result = show([(1, "банксыз рассрочка"), (2, "гарантия"), (2, "10 жыл гарантия"), (9, "сөз")])
     assert [(p["text"], p["from"]) for p in result] == [("Банксыз рассрочка", 1.9), ("Гарантия", 6.5 + 0.4)]
     assert result[0]["to"] <= result[1]["from"]

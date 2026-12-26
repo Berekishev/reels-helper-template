@@ -34,7 +34,7 @@ Only Kazakh (`kk`) and Russian (`ru`) are supported. For one language, leave onl
 1. Check `git --version` and `gh auth status`. If something is missing, offer to install it. If the user has no account, they make one at https://github.com/signup.
 2. Sign in: the user runs `gh auth login --web -s workflow` and confirms in the browser. The `workflow` scope is needed to push `.github/workflows`.
 3. If this folder is not a git repository yet: `git init -b main`, commit everything. If git has no name or email, set them for this repository only.
-4. `gh repo create reels-helper --private --source . --push`. If the folder already has a remote that belongs to someone else, do not push there: create the user's own repository.
+4. `gh repo create reels-helper --private --source . --push`. If the folder already has a remote that belongs to someone else, do not push there: create the user's own repository. First remove that remote with `git remote remove origin`. Do not fork: a fork of a public repository is public too.
 
 ### 4. Five keys
 
@@ -60,7 +60,7 @@ Each key goes to `https://github.com/OWNER/REPO/settings/secrets/actions/new`: *
 
 1. Run `check` again and read the log. The run is green even when a line says FAILED, so every line must say OK: the bot, both channels, Claude, ElevenLabs and both voices.
 2. The user posts 5 to 10 clear photos or videos to the materials channel.
-3. Say that the first video spends Claude balance and ElevenLabs credits, get a yes, then run `gh workflow run reels.yml -f command=make`. It takes about 20 to 30 minutes.
+3. Say that the first video spends Claude balance and ElevenLabs credits, get a yes, then run `gh workflow run reels.yml -f command=make`. One video usually takes about 10 minutes.
 4. If the run fails, read the log and explain the cause in plain words.
 5. Tell the user that from now on the bot makes two videos every day by itself and spends money for them. To pause it: `gh workflow disable reels.yml`; to resume: `gh workflow enable reels.yml`. The schedule is in `.github/workflows/reels.yml`, in UTC.
 

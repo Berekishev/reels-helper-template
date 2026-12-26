@@ -139,6 +139,120 @@ function phrase(from, to, value, accent) {
   });
 }
 
+// Line drawings that act out a spoken word. Each is (add, accent) => t => ..., on a 900 x 300 field.
+// add(kind, attributes) puts in an SVG shape; line(d) one that `trace(shape, p)` draws from start to end.
+const trace = (shape, p) => { shape.setAttribute('stroke-dashoffset', 1 - clamp(p)); shape.style.opacity = p > 0 ? 1 : 0; };
+const shift = (shape, x, y, scale = 1, turn = 0) => shape.setAttribute('transform', `translate(${x} ${y}) rotate(${turn}) scale(${scale})`);
+const ACTS = {
+  // Goods set off and travel: sending, delivery.
+  send({ add, line, group }, A) {
+    const road = line('M0 262 H900'), truck = group();
+    add('rect', { x: 0, y: 88, width: 214, height: 130, rx: 8 }, truck);
+    add('path', { d: 'M214 122 H270 L308 168 V218 H214 Z' }, truck);
+    [0, 1, 2].forEach(i => add('rect', { x: 28 + i * 54, y: 166, width: 46, height: 34, rx: 4, fill: A, stroke: 'none' }, truck));
+    [0, 1].forEach(i => add('rect', { x: 55 + i * 54, y: 126, width: 46, height: 34, rx: 4, fill: A, stroke: 'none' }, truck));
+    const wheels = [60, 250].map(x => { const g = group(truck); add('circle', { r: 27, fill: INK }, g); add('path', { d: 'M-14 0 H14 M0 -14 V14' }, g); return [g, x]; });
+    const wind = [0, 1, 2].map(i => line(`M${-60 - i * 26} ${112 + i * 40} H${-150 - i * 30}`, truck));
+    return (t, left, T) => {
+      trace(road, prog(t, 0, 0.7, ease.inOut));
+      const x = mix(-340, 270, prog(t, 0.15, 1.1)) + 820 * ease.in(clamp((t - T + 1.0) / 0.95));
+      shift(truck, x, 14); wheels.forEach(([g, at]) => shift(g, at, 220, 1, x * 2.1));
+      wind.forEach((w, i) => trace(w, prog(t, 0.3 + i * 0.08, 0.5) * (1 - prog(t, 1.0, 0.4))));
+    };
+  },
+  // One sum comes apart into equal months that are paid one by one.
+  split({ add }, A) {
+    const n = 12, parts = [...Array(n)].map((_, i) => [add('rect', { y: 90, width: 75, height: 120, rx: 0 }), add('rect', { y: 90, width: 75, height: 120, fill: A, stroke: 'none' })]);
+    return (t, left, T) => parts.forEach(([frame, fill], i) => {
+      const apart = prog(t, 0.45, 0.8, ease.inOut), w = mix(75, 61, apart), x = i * 75 + (75 - w) / 2;
+      [frame, fill].forEach(r => { r.setAttribute('x', x); r.setAttribute('width', w); r.setAttribute('rx', 8 * apart); });
+      frame.style.opacity = prog(t, 0, 0.35);
+      const p = prog(t, 1.0 + i * (T - 1.9) / n, 0.3); fill.setAttribute('height', 120 * p); fill.setAttribute('y', 210 - 120 * p);
+    });
+  },
+  // Savings: every month adds a stone until the goal is reached.
+  save({ add, line }, A) {
+    const base = line('M0 282 H900'), cols = [1, 2, 3, 4, 5, 6].map((n, i) => [...Array(n)].map((_, k) =>
+      [add('rect', { x: 30 + i * 146, y: 240 - k * 44, width: 112, height: 36, rx: 6, ...(i === 5 ? { fill: A, stroke: 'none' } : {}) }), i * 0.2 + k * 0.05]));
+    return t => { trace(base, prog(t, 0, 0.6)); cols.flat().forEach(([r, wait]) => { const p = prog(t, 0.2 + wait, 0.45); r.style.opacity = p; shift(r, 0, mix(-30, 0, p)); }); };
+  },
+  // Guarantee: a shield closes and is ticked.
+  guard({ line }, A) {
+    const shield = line('M450 14 L570 56 V150 C570 224 518 268 450 292 C382 268 330 224 330 150 V56 Z'), tick = line('M394 152 L436 196 L510 108');
+    tick.setAttribute('stroke', A); tick.setAttribute('stroke-width', 12);
+    return t => { trace(shield, prog(t, 0, 1.0, ease.inOut)); trace(tick, prog(t, 0.8, 0.5)); };
+  },
+  // Cash: notes fan out.
+  cash({ add, group }, A) {
+    const notes = [0, 1, 2].map(i => { const g = group(); add('rect', { x: -150, y: -78, width: 300, height: 156, rx: 14, fill: INK, 'fill-opacity': 0.75, ...(i === 2 ? { stroke: A } : {}) }, g);
+      add('circle', { r: 36, ...(i === 2 ? { stroke: A } : {}) }, g); add('path', { d: 'M-120 -48 H-92 M92 48 H120' }, g); return g; });
+    return t => notes.forEach((g, i) => { const p = prog(t, 0.1 + i * 0.1, 0.9); g.style.opacity = prog(t, i * 0.1, 0.3); shift(g, mix(450, 330 + i * 120, p), mix(190, 168 - (i === 1 ? 14 : 0), p), 1, (i - 1) * 13 * p); });
+  },
+  // Paving is laid stone by stone: work, turnkey, a finished yard.
+  lay({ add }, A) {
+    const stones = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) {
+      const s = 0.62 + r * 0.13, w = 104 * s, x = 450 + (c - 3 + (r % 2 ? 0.5 : 0) - 0.25) * (w + 8), y = 30 + [0, 56, 118, 188][r], h = 48 + r * 7;
+      const k = 1.09;
+      stones.push([add('path', { d: `M${x - w / 2} ${y} H${x + w / 2} L${450 + (x + w / 2 - 450) * k} ${y + h} H${450 + (x - w / 2 - 450) * k} Z`, ...((r * 7 + c) % 9 === 4 ? { fill: A, 'fill-opacity': 0.9, stroke: 'none' } : {}) }), (3 - r) * 0.28 + c * 0.05]);
+    }
+    return t => stones.forEach(([s, wait]) => { const p = prog(t, wait, 0.5); s.style.opacity = p; shift(s, 0, mix(-46, 0, p)); });
+  },
+  // Measuring: a dimension line opens with its marks.
+  measure({ line }, A) {
+    const main = line('M40 170 H860'), marks = [...Array(21)].map((_, i) => line(`M${40 + i * 41} 170 V${i % 5 ? 146 : 118}`)), ends = [line('M40 96 V244'), line('M860 96 V244')];
+    ends.forEach(e => e.setAttribute('stroke', A));
+    return t => { const p = prog(t, 0.2, 1.3, ease.inOut); trace(ends[0], prog(t, 0, 0.35)); trace(main, p); marks.forEach((m, i) => trace(m, (p - i / 21) * 8)); trace(ends[1], prog(t, 1.3, 0.35)); };
+  },
+  // A call: the phone rings.
+  call({ line }, A) {
+    const phone = line('M384 60 h132 a20 20 0 0 1 20 20 v176 a20 20 0 0 1 -20 20 h-132 a20 20 0 0 1 -20 -20 v-176 a20 20 0 0 1 20 -20 Z M430 248 h40'), waves = [];
+    [1, 2, 3].forEach(k => [1, -1].forEach(d => { const w = line(`M${450 + d * (112 + k * 34)} ${168 - k * 26} q${d * k * 9} ${k * 26} 0 ${k * 52}`); w.setAttribute('stroke', A); waves.push([w, k]); }));
+    return t => { trace(phone, prog(t, 0, 0.8, ease.inOut)); waves.forEach(([w, k]) => { trace(w, prog(t, 0.6 + k * 0.14, 0.4)); w.style.opacity = t < 0.6 + k * 0.14 ? 0 : 0.45 + 0.55 * Math.cos((t - k * 0.14) * 4) ** 2; }); };
+  },
+  // Come to the office: a pin marks the place.
+  visit({ add, group }, A) {
+    const rings = [0, 1].map(() => add('ellipse', { cx: 450, cy: 268, rx: 1, ry: 1 })), pin = group();
+    add('path', { d: 'M0 0 C-62 -84 -80 -108 -80 -146 a80 80 0 0 1 160 0 C80 -108 62 -84 0 0 Z', stroke: A }, pin); add('circle', { cy: -146, r: 30, stroke: A }, pin);
+    return t => { const p = prog(t, 0, 0.8); shift(pin, 450, mix(150, 266, p)); pin.style.opacity = prog(t, 0, 0.35);
+      rings.forEach((r, i) => { const q = clamp((t - 0.55 - i * 0.35) / 1.3); r.setAttribute('rx', 20 + 230 * ease.out(q)); r.setAttribute('ry', 4 + 26 * ease.out(q)); r.style.opacity = q > 0 ? (1 - q) * 0.9 : 0; }); };
+  },
+  // Own production: the press comes down and leaves a finished stone.
+  make({ add, line, group }, A) {
+    const bed = line('M250 268 H650'), slab = add('rect', { x: 330, y: 206, width: 240, height: 56, rx: 8, fill: A, stroke: 'none' }), head = group();
+    add('path', { d: 'M300 0 H600 V52 H300 Z M430 0 V-120 M470 0 V-120', fill: INK, 'fill-opacity': 0.6 }, head);
+    return t => { trace(bed, prog(t, 0, 0.5)); const down = prog(t, 0.3, 0.6, ease.inOut) - prog(t, 1.15, 0.8, ease.inOut); shift(head, 0, mix(40, 152, down)); head.style.opacity = prog(t, 0, 0.35); slab.style.opacity = t > 0.88 ? 1 : 0; };
+  },
+  // An agreement is signed.
+  sign({ line }, A) {
+    const sheet = line('M340 20 H520 L570 70 V284 H340 Z M520 20 V70 H570'), rows = [104, 138, 172].map((y, i) => line(`M372 ${y} H${i === 2 ? 480 : 538}`)), hand = line('M376 244 c20 -40 34 -36 28 -6 c-4 22 14 6 26 -12 c10 -16 14 16 26 8 c14 -10 20 -18 34 -8 c12 8 26 4 44 -4');
+    hand.setAttribute('stroke', A);
+    return t => { trace(sheet, prog(t, 0, 0.9, ease.inOut)); rows.forEach((r, i) => trace(r, prog(t, 0.45 + i * 0.12, 0.4))); trace(hand, prog(t, 1.0, 0.9, ease.inOut)); };
+  },
+  // Time passes.
+  time({ add, line }, A) {
+    const ring = line('M450 18 a132 132 0 1 1 -0.1 0 Z'), hour = add('path', { d: 'M0 0 V-62' }), hand = add('path', { d: 'M0 0 V-100', stroke: A });
+    return t => { trace(ring, prog(t, 0, 0.9, ease.inOut)); const p = prog(t, 0.3, 1.8, ease.inOut); shift(hand, 450, 150, 1, 720 * p); shift(hour, 450, 150, 1, 60 + 60 * p); hour.style.opacity = hand.style.opacity = prog(t, 0.2, 0.3); };
+  },
+};
+
+// The phrase together with a drawing that shows what it means. Uses ACTS[kind], or a build function of your own.
+function act(from, to, value, kind, accent, y = 745) {
+  const build = typeof kind === 'function' ? kind : ACTS[kind];
+  if (build) scene(from, to, root => {
+    const dark = scrim(root, 'bottom', 0.55), NS = 'http://www.w3.org/2000/svg';
+    const box = el(root, { left: '90px', top: y + 'px', width: '900px', height: '300px', filter: 'drop-shadow(0 2px 12px rgba(0,0,0,.45))' });
+    const svg = document.createElementNS(NS, 'svg');
+    Object.entries({ width: 900, height: 300, fill: 'none', stroke: PAPER, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', overflow: 'visible' }).forEach(([k, v]) => svg.setAttribute(k, v));
+    box.appendChild(svg);
+    const add = (name, attributes = {}, parent = svg) => { const s = document.createElementNS(NS, name); Object.entries(attributes).forEach(([k, v]) => s.setAttribute(k, v)); parent.appendChild(s); return s; };
+    const tools = { add, line: (d, parent) => add('path', { d, pathLength: 1, 'stroke-dasharray': '1 1' }, parent), group: parent => add('g', {}, parent) };
+    const update = build(tools, accent);
+    return (t, left) => { dark.style.opacity = fade(t, left); box.style.opacity = clamp(left / 0.35); update(t, left, to - from); };
+  });
+  phrase(from, to, value, accent);
+}
+
 // One dark frame-wide breath over a cut. Most cuts are better left clean.
 function dip(at) {
   scene(at - 0.22, at + 0.3, root => {

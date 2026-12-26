@@ -20,7 +20,7 @@ concurrency:
 jobs:
   reels:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       PYTHONUNBUFFERED: "1"
       TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}

@@ -34,24 +34,34 @@ USAGE = SimpleNamespace(input_tokens=1, output_tokens=1)
 class Telegram:
     def __init__(self, library, posts):
         self.library, self.posts = library, posts
-        self.videos, self.notices = [], []
+        self.videos, self.notices, self.on = [], [], True
+
+    def is_connected(self):
+        return self.on
+
+    async def connect(self):
+        self.on = True
 
     async def get_messages(self, _, ids):
+        assert self.on
         return [self.posts.get(i) for i in ids] if isinstance(ids, list) else self.posts.get(ids)
 
     async def download_media(self, message, file):
+        assert self.on
         target = file + message.name[message.name.rindex("."):]
         shutil.copy(self.library / message.name, target)
         return target
 
     async def send_file(self, _, path, caption, **kwargs):
+        assert self.on
         self.videos.append((media.probe(path), caption))
 
     async def send_message(self, _, text):
+        assert self.on
         self.notices.append(text)
 
     async def disconnect(self):
-        pass
+        self.on = False
 
 
 def post(i, name, caption="", album=None):
@@ -96,7 +106,7 @@ class Claude:
             answer = agents.SpeechCut(ranges=[agents.Range(first=0, last=2), agents.Range(first=6, last=8)],
                                       topic="сөз", hook_title="Өз даусым", caption="Менің видеом", hashtags=["аула"])
         else:
-            answer = agents.EditPlan(phrases=[agents.Phrase(line=0, text="отырып қалады")], cards=[], shots=[
+            answer = agents.EditPlan(phrases=[agents.Phrase(line=0, text="отырып қалады", act="lay", shows="stones are laid")], cards=[], shots=[
                 agents.Shot(material_id=1, start=5, seconds=3, fit="crop", motion="none"),
                 agents.Shot(material_id=2, start=0, seconds=3, fit="blur", motion="none"),
                 agents.Shot(material_id=3, start=0, seconds=3, fit="crop", motion="zoom_in"),

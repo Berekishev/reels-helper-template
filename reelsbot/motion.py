@@ -67,12 +67,30 @@ class Layer:
         await self.browser.close()
 
     async def draw(self, t: float) -> bytes:
+        await self.seek(t)
+        return await self.picture()
+
+    async def picture(self) -> bytes:
+        shot = await self.cdp.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})
+        return base64.b64decode(shot["data"])
+
+    async def looks(self) -> str | None:
+        """Everything on the stage as one short string, the same for frames that look the same."""
+        return await self.page.evaluate("""() => {
+          if (stage.querySelector('canvas, video, img')) return null;  // their content is not in the markup
+          let a = 5381, b = 52711;
+          const html = stage.innerHTML;
+          for (let i = 0; i < html.length; i++) {
+            const c = html.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c;
+          }
+          return `${html.length} ${a} ${b}`;
+        }""")
+
+    async def seek(self, t: float) -> None:
         try:
             await asyncio.wait_for(self.page.evaluate("t => seek(t)", t), 10)
         except Exception as error:
             raise DesignError(f"at {t:.2f} s: {error}") from error
-        shot = await self.cdp.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})
-        return base64.b64decode(shot["data"])
 
     async def problems(self) -> list[str]:
         return await self.page.evaluate(FIND_PROBLEMS)
@@ -102,8 +120,13 @@ async def draw_layer(reel: dict, design: str, folder: Path) -> list[dict]:
     async with async_playwright() as playwright:
         async def work(offset: int) -> list[dict]:
             async with Layer(playwright, reel, design) as layer:
+                seen, picture = None, b""
                 for i in range(offset, frames, WORKERS):
-                    (folder / f"{i:05d}.png").write_bytes(await layer.draw(i / FPS))
+                    await layer.seek(i / FPS)
+                    looks = await layer.looks()
+                    if looks is None or looks != seen:  # still moments need no new picture
+                        seen, picture = looks, await layer.picture()
+                    (folder / f"{i:05d}.png").write_bytes(picture)
                 return await layer.sounds()
         results = await asyncio.gather(*(work(k) for k in range(WORKERS)))
     return results[0]

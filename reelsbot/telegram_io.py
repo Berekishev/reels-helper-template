@@ -23,6 +23,17 @@ async def connect(api_id: int, api_hash: str, bot_token: str) -> TelegramClient:
     return client
 
 
+async def online(client) -> None:
+    """The bot hangs up during long work: Telegram drops silent connections, and recovering from that is messy."""
+    if not client.is_connected():
+        await client.connect()
+
+
+async def say(client, channel, text: str) -> None:
+    await online(client)
+    await client.send_message(channel, text)
+
+
 def describe(message) -> dict | None:
     """Index entry for a message, or None when it carries no usable media."""
     if message is None or not message.media:
@@ -84,14 +95,17 @@ async def index_channel(client, channel, state: dict) -> int:
 async def download(client, channel, material: dict, folder: Path) -> Path | None:
     """None when the post was deleted or its file is gone."""
     folder.mkdir(parents=True, exist_ok=True)
+    await online(client)
     message = await client.get_messages(channel, ids=material["id"])
     if message is None or not message.media:
         return None
     path = await client.download_media(message, file=str(folder / str(material["id"])))
+    await client.disconnect()
     return Path(path) if path else None
 
 
 async def send_reel(client, channel, video: Path, caption: str, seconds: float) -> None:
+    await online(client)
     await client.send_file(
         channel, str(video), caption=caption[:1024], parse_mode=None, supports_streaming=True,
         attributes=[DocumentAttributeVideo(round(seconds), 1080, 1920, supports_streaming=True)],

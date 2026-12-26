@@ -48,7 +48,9 @@ def fit_shots(shots: list[dict], materials: dict[int, dict], total: float) -> li
 
 
 def _shot_filter(shot: dict, material: dict, frames: int) -> str:
-    base = TONEMAP if material.get("hdr") else ""
+    # Phones shoot HDR in 4K. Converting it after scaling down is several times faster.
+    base = (f"scale={W}:{H}:force_original_aspect_ratio={'decrease' if shot['fit'] == 'blur' else 'increase'}"
+            f":force_divisible_by=2:flags=lanczos,{TONEMAP}") if material.get("hdr") else ""
     if shot["fit"] == "blur":
         frame = (f"{base}split[a][b];"
                  f"[a]scale={W // 4}:{H // 4}:force_original_aspect_ratio=increase,"
