@@ -78,8 +78,10 @@ Each key goes to `https://github.com/OWNER/REPO/settings/secrets/actions/new`: *
 `.claude/skills/` holds ready-made skills. Claude Code finds them by itself when this folder is open; nothing has to be installed. The daily bot does not use them: they are for editing by hand, when the user asks for something in the chat.
 
 - `ffmpeg-skill`: cuts, joins, resizes, captions and exports a video or audio file on this computer. By kajisho5, MIT licence. It needs Python 3.10 or newer and ffmpeg; if ffmpeg is missing, offer to install it (`brew install ffmpeg` on a Mac, `winget install ffmpeg` on Windows).
+- `9-effects-reels`: nine effects (dust, LiDAR scan, clones, endless frame, blueprint, freeze, circle card, slices, shock wave) for a vertical video in which a person speaks. By Meiram (github.com/Berekishev). It needs Python 3.10 to 3.14, ffmpeg and the packages in its `requirements.txt`; install them into a virtual environment. The first run downloads a model of about 170 MB: say so before you start.
+- `vizavi-motion`: direction and quality rules for motion videos and product animation made from scratch. By Meiram (github.com/Berekishev). Instructions only, no scripts.
 
-Keep each skill's LICENSE file with it.
+Keep each skill's LICENSE file and author with it.
 
 ## Changing the code
 
