@@ -73,6 +73,14 @@ Each key goes to `https://github.com/OWNER/REPO/settings/secrets/actions/new`: *
 - Captions go in when posting; the bot does not notice later edits. Files up to 500 MB.
 - Check prices, terms, phone numbers and the language in every video before publishing it.
 
+## Skills in this folder
+
+`.claude/skills/` holds ready-made skills. Claude Code finds them by itself when this folder is open; nothing has to be installed. The daily bot does not use them: they are for editing by hand, when the user asks for something in the chat.
+
+- `ffmpeg-skill`: cuts, joins, resizes, captions and exports a video or audio file on this computer. By kajisho5, MIT licence. It needs Python 3.10 or newer and ffmpeg; if ffmpeg is missing, offer to install it (`brew install ffmpeg` on a Mac, `winget install ffmpeg` on Windows).
+
+Keep each skill's LICENSE file with it.
+
 ## Changing the code
 
 Tests: `pip install -r requirements.txt pytest`, `python -m playwright install chromium-headless-shell`, then `python -m pytest`. They need ffmpeg and use the made-up shop in `tests/config.yaml`.
