@@ -26,4 +26,5 @@ Telegram, GitHub, [Claude Console](https://platform.claude.com) (API балан�
 |---|---|---|
 | `ffmpeg-skill` | Видеоны кеседі, біріктіреді, өлшемін өзгертеді, жазу қосады / Режет, склеивает, меняет размер, добавляет текст | [kajisho5](https://github.com/kajisho5/ffmpeg-skill), MIT |
 | `9-effects-reels` | Адам сөйлеп тұрған видеоға 9 эффект қосады: шаңға айналу, клондар, сызба, т.б. / Добавляет 9 эффектов в видео, где человек говорит: пыль, клоны, чертёж и другие | [Meiram](https://github.com/Berekishev) |
+| `reels-montazh` | Сөйлеп тұрған видеоға титр, қозғалмалы жазу, схема, 3D иконка және сол 9 эффектіні қосады / Добавляет к видео с речью титры, кинетический текст, схемы, 3D-иконки и те же 9 эффектов | [Meiram](https://github.com/Berekishev) |
 | `vizavi-motion` | Нөлден motion-ролик пен анимация жасайды / Делает motion-ролики и анимацию с нуля | [Meiram](https://github.com/Berekishev) |

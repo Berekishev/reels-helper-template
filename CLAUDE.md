@@ -79,6 +79,7 @@ Each key goes to `https://github.com/OWNER/REPO/settings/secrets/actions/new`: *
 
 - `ffmpeg-skill`: cuts, joins, resizes, captions and exports a video or audio file on this computer. By kajisho5, MIT licence. It needs Python 3.10 or newer and ffmpeg; if ffmpeg is missing, offer to install it (`brew install ffmpeg` on a Mac, `winget install ffmpeg` on Windows).
 - `9-effects-reels`: nine effects (dust, LiDAR scan, clones, endless frame, blueprint, freeze, circle card, slices, shock wave) for a vertical video in which a person speaks. By Meiram (github.com/Berekishev). It needs Python 3.10 to 3.14, ffmpeg and the packages in its `requirements.txt`; install them into a virtual environment. The first run downloads a model of about 170 MB: say so before you start.
+- `reels-montazh`: titles and captions in paired fonts, kinetic text, diagrams on a white board, ten ready 3D icons and the same nine effects, laid over an already cut vertical video from a `plan.json`. By Meiram (github.com/Berekishev). It needs Python 3.10 or newer, ffmpeg and the packages named in its SKILL.md, in a virtual environment; on Linux also `libegl1 libgl1`. The first run downloads fonts and a model of about 15 MB. Use it for a whole edit; use `9-effects-reels` when only an effect is wanted.
 - `vizavi-motion`: direction and quality rules for motion videos and product animation made from scratch. By Meiram (github.com/Berekishev). Instructions only, no scripts.
 
 Keep each skill's LICENSE file and author with it.
