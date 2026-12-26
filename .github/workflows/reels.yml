@@ -1,0 +1,93 @@
+name: Reels
+on:
+  schedule:
+    # Күніне екі видео. Уақыт UTC бойынша жазылады: Қазақстан уақытынан 5 сағат кем.
+    # 01:37 UTC = 06:37, 02:37 UTC = 07:37. GitHub кейде кешіктіреді, сондықтан ертерек қойылған.
+    - cron: "37 1 * * *"
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "check = кілттерді тексеру, make = бір видео жасау, own = тек өз дауысы бар видеолар, last = соңғы видеоны жүктеп алу"
+        type: choice
+        options: [check, make, own, last]
+        default: check
+permissions:
+  contents: write
+concurrency:
+  group: reels
+  cancel-in-progress: false
+jobs:
+  reels:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONUNBUFFERED: "1"
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      SOURCE_CHANNEL: ${{ secrets.SOURCE_CHANNEL }}
+      OUTPUT_CHANNEL: ${{ secrets.OUTPUT_CHANNEL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+      INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+    steps:
+      # Кілттер толық қойылмайынша, кестемен іске қосылған жұмыс үнсіз тоқтайды.
+      - id: keys
+        run: |
+          ready=true
+          for name in TELEGRAM_API_ID TELEGRAM_API_HASH TELEGRAM_BOT_TOKEN SOURCE_CHANNEL OUTPUT_CHANNEL ANTHROPIC_API_KEY ELEVENLABS_API_KEY; do
+            [ -n "${!name}" ] || { echo "$name is not set"; ready=false; }
+          done
+          [ "${{ github.event_name }}" = schedule ] || ready=true
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.ready == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        if: steps.keys.outputs.ready == 'true'
+      - run: pip install -r requirements.txt
+        if: steps.keys.outputs.ready == 'true'
+      - run: python -m playwright install --with-deps chromium-headless-shell
+        if: steps.keys.outputs.ready == 'true'
+      - run: python -m reelsbot ${{ inputs.command || 'make' }}
+        if: steps.keys.outputs.ready == 'true'
+      - name: Save what was used
+        if: always() && steps.keys.outputs.ready == 'true'
+        run: |
+          [ -f data/state.json ] || exit 0
+          git config user.name "reels-bot"
+          git config user.email "reels-bot@users.noreply.github.com"
+          git add data/state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update reel history"
+          git pull --rebase
+          git push
+      - name: Put stills of the finished reels on the preview branch
+        if: always() && steps.keys.outputs.ready == 'true'
+        run: |
+          ls work/*/reel.mp4 2>/dev/null || exit 0
+          mkdir stills
+          for reel in work/*/reel.mp4; do
+            length=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$reel")
+            ffmpeg -v error -i "$reel" -vf "fps=24/$length,scale=360:-2,tile=6x4" -frames:v 1 -q:v 4 "stills/$(basename "$(dirname "$reel")").jpg"
+          done
+          cd stills
+          git init -q -b preview
+          git config user.name "reels-bot"
+          git config user.email "reels-bot@users.noreply.github.com"
+          git add . && git commit -qm "Stills of the newest reels"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" preview
+      - name: Keep the finished reel for three days
+        if: always() && steps.keys.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: work/*/reel.mp4
+          if-no-files-found: ignore
+          retention-days: 3

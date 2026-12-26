@@ -1,0 +1,70 @@
+business:
+  what: a flower shop
+  customer: people who buy a gift
+  footage: flowers, bouquets, staff at work
+  invitation: invite the viewer to the shop
+brand:
+  name: Гүл
+  about: Гүл сатамыз.
+  facts:
+  - Қала ішінде жеткізу тегін
+  badges:
+    kk:
+    - Тегін жеткізу
+    ru:
+    - Бесплатная доставка
+  button:
+    kk: Бүгін хабарласыңыз
+    ru: Свяжитесь сегодня
+  everywhere:
+    kk: Барлық қалада
+    ru: Во всех городах
+  cities_ru:
+    Орал: Уральск
+  contacts:
+    Атырау: '1'
+    Орал: '1'
+    Алматы: '2'
+  offices: {}
+content:
+  durations:
+  - 20
+  - 25
+  - 30
+  languages:
+  - kk
+  - ru
+  cities:
+  - Атырау
+  - Орал
+  - Алматы
+  city_names:
+    Атырау:
+    - атырау
+    Орал:
+    - орал
+    - уральск
+    Алматы:
+    - алматы
+    - алмата
+  rubrics:
+  - Кеңес
+  - Күтім
+  - Сыйлық
+  - Жеткізу
+voices:
+  kk: zUd7njkwDnRf7HMG4g8N
+  ru: fMzGXk6AI5ubFoPl8cIL
+tts_model: eleven_v4
+claude_model: claude-opus-5-6
+telegram:
+  materials_per_video: 6
+  max_file_mb: 500
+own_voice:
+  max_seconds: 60
+design:
+  accent: '#d9b36c'
+  revisions: 2
+instagram:
+  enabled: false
+  ai_label: true
